@@ -308,6 +308,23 @@ button{font-family:inherit; cursor:pointer; border:none;}
 }
 .upload-song label:hover{background:#ffffff30;}
 .upload-song input{display:none;}
+.song-mode-tabs{display:flex; gap:8px; margin-top:16px; justify-content:center;}
+.song-mode-tabs button{
+  background:#ffffff12; color:#d9bfc9; font-size:12px; padding:7px 14px; border-radius:20px;
+}
+.song-mode-tabs button.active{background:var(--rose); color:#fff; font-weight:600;}
+.song-url-row{margin-top:14px; display:flex; gap:8px;}
+.song-url-row input{
+  flex:1; padding:9px 12px; border-radius:10px; border:1px solid #ffffff30;
+  background:#ffffff10; color:#fff; font-size:12.5px; font-family:inherit;
+}
+.song-url-row input::placeholder{color:#d9bfc9aa;}
+.song-url-row button{
+  background:var(--gold); color:#2d1f2b; font-weight:700; padding:0 16px; border-radius:10px; font-size:12.5px; flex:none;
+}
+.song-url-hint{font-size:11px; color:#d9bfc9; margin-top:8px; line-height:1.5; text-align:left;}
+.song-mode-panel{display:none;}
+.song-mode-panel.active{display:block;}
 
 /* ---- final ask ---- */
 .ask-section{
@@ -466,17 +483,36 @@ button{font-family:inherit; cursor:pointer; border:none;}
         <div class="vinyl" id="vinyl"></div>
         <div class="song-info">
           <div class="song-title" id="songTitle">ยังไม่ได้เลือกเพลง</div>
-          <div class="song-sub" id="songSub">แนบไฟล์เพลงโปรดของเธอได้เลย</div>
+          <div class="song-sub" id="songSub">แนบเพลงโปรดของเธอได้เลย</div>
         </div>
       </div>
       <div class="player-controls">
         <button class="play-btn" id="playBtn">▶</button>
         <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
       </div>
-      <div class="upload-song">
-        <span>แนบไฟล์เพลง (mp3) ของเธอเอง แล้วจะบันทึกไว้ในเครื่องนี้ให้อัตโนมัติ</span><br>
-        <label>เลือกไฟล์เพลง 🎧<input type="file" id="songFile" accept="audio/*"></label>
+
+      <div class="song-mode-tabs">
+        <button id="tabUrl" class="active">🔗 ใส่ลิงก์เพลง (ซิงก์ทุกเครื่อง)</button>
+        <button id="tabFile">📁 อัปโหลดไฟล์ (เฉพาะเครื่องนี้)</button>
       </div>
+
+      <div class="song-mode-panel active" id="panelUrl">
+        <div class="song-url-row">
+          <input type="text" id="songUrlInput" placeholder="วางลิงก์ไฟล์เพลง (mp3) ตรงนี้">
+          <button id="setSongUrlBtn">ใช้ลิงก์นี้</button>
+        </div>
+        <div class="song-url-hint">
+          ลิงก์นี้จะถูกบันทึกไว้ในระบบซิงก์ ทำให้ทุกเครื่องที่เชื่อมรหัสซิงก์เดียวกันได้ยินเพลงเดียวกัน — ต้องเป็นลิงก์ที่เปิดไฟล์ mp3 ได้ตรงๆ (เช่น ลิงก์ดาวน์โหลดตรงจาก Google Drive/Dropbox ที่แชร์แบบสาธารณะ)
+        </div>
+      </div>
+
+      <div class="song-mode-panel" id="panelFile">
+        <div class="upload-song">
+          <span>ไฟล์ที่อัปโหลดตรงนี้จะบันทึกไว้ในเครื่องนี้เท่านั้น ไม่ซิงก์ไปเครื่องอื่นนะ (ไฟล์เสียงใหญ่เกินกว่าจะฝากในระบบซิงก์ได้)</span><br>
+          <label>เลือกไฟล์เพลง 🎧<input type="file" id="songFile" accept="audio/*"></label>
+        </div>
+      </div>
+
       <audio id="audioEl"></audio>
     </div>
   </div>
@@ -515,7 +551,7 @@ button{font-family:inherit; cursor:pointer; border:none;}
   <div class="modal-card">
     <button class="modal-close" id="syncModalClose">✕</button>
     <h3>ซิงก์ข้ามเครื่อง 🔗</h3>
-    <p class="modal-sub">ใช้บริการฝากข้อมูลฟรีแบบไม่ต้องสมัคร ใครมี "รหัสซิงก์" นี้ก็เปิดดู/แก้ข้อมูลนี้ได้ ไม่เหมาะกับข้อมูลที่อ่อนไหวมากๆ (เพลงยังซิงก์ข้ามเครื่องไม่ได้ เพราะไฟล์เสียงใหญ่เกินไป)</p>
+    <p class="modal-sub">ใช้บริการฝากข้อมูลฟรีแบบไม่ต้องสมัคร ใครมี "รหัสซิงก์" นี้ก็เปิดดู/แก้ข้อมูลนี้ได้ ไม่เหมาะกับข้อมูลที่อ่อนไหวมากๆ (ข้อมูลทั้งหมด — ความทรงจำ รูป สถานะ และลิงก์เพลง — จะซิงก์ไปด้วยกัน ยกเว้นไฟล์เพลงที่อัปโหลดแบบไฟล์ตรงๆ ซึ่งใหญ่เกินกว่าจะซิงก์ได้)</p>
 
     <div id="syncNoLink">
       <button class="unlock-btn" id="createSyncBtn" style="width:100%;">สร้างรหัสซิงก์ใหม่</button>
@@ -543,7 +579,7 @@ button{font-family:inherit; cursor:pointer; border:none;}
 /* ================= persistence ================= */
 const STORAGE_KEY = 'loveletter_v1';
 let hasStorage = true;
-let store = { nodes: null, accepted: false, startDate: null };
+let store = { nodes: null, accepted: false, startDate: null, songUrl: null };
 try{
   const raw = localStorage.getItem(STORAGE_KEY);
   if(raw){ store = Object.assign(store, JSON.parse(raw)); }
@@ -567,7 +603,7 @@ function saveData(){
     const nodes = collectNodes();
     store.nodes = nodes;
     if(hasStorage){
-      const data = { nodes, accepted: store.accepted, startDate: store.startDate };
+      const data = { nodes, accepted: store.accepted, startDate: store.startDate, songUrl: store.songUrl };
       try{
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         flashSaved();
@@ -586,7 +622,7 @@ function flashSaved(msg){
   el._t = setTimeout(()=> el.classList.remove('show'), 1400);
 }
 
-/* ---------------- IndexedDB for the song file (audio is too big for localStorage) ---------------- */
+/* ---------------- IndexedDB for a locally-uploaded song file (too big to sync) ---------------- */
 let hasIDB = true;
 function openSongDB(){
   return new Promise((resolve, reject)=>{
@@ -604,7 +640,7 @@ async function saveSong(blob, name){
     tx.objectStore('files').put(blob, 'songBlob');
     tx.objectStore('files').put(name, 'songName');
     await new Promise((res,rej)=>{ tx.oncomplete=res; tx.onerror=()=>rej(tx.error); });
-    flashSaved('บันทึกเพลงแล้ว 🎵');
+    flashSaved('บันทึกเพลงแล้ว 🎵 (เฉพาะเครื่องนี้)');
   }catch(e){
     hasIDB = false;
     console.warn('บันทึกเพลงไม่สำเร็จ', e);
@@ -658,19 +694,21 @@ function applyRemoteData(data){
   store.nodes = data.nodes || [];
   store.accepted = !!data.accepted;
   store.startDate = data.startDate || null;
+  store.songUrl = data.songUrl || null;
   timelineEl.querySelectorAll('.node').forEach(n=>n.remove());
   store.nodes.forEach(addNode);
   timelineBuilt = true;
   refreshAskSection();
+  applySongUrlToPlayer(store.songUrl, {silent:true});
   if(hasStorage){
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({nodes:store.nodes, accepted:store.accepted, startDate:store.startDate})); }catch(e){}
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({nodes:store.nodes, accepted:store.accepted, startDate:store.startDate, songUrl:store.songUrl})); }catch(e){}
   }
 }
 
 async function createSyncBlob(){
   syncStatusMsg('กำลังสร้างที่เก็บข้อมูล...');
   try{
-    const payload = { nodes: collectNodes(), accepted: store.accepted, startDate: store.startDate, updatedAt: Date.now() };
+    const payload = { nodes: collectNodes(), accepted: store.accepted, startDate: store.startDate, songUrl: store.songUrl, updatedAt: Date.now() };
     const res = await fetch(JSONBLOB_BASE, {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
     });
@@ -707,7 +745,7 @@ async function connectSync(id){
 async function pushToCloud(){
   if(!syncId) return;
   const nodes = collectNodes();
-  let payload = { nodes, accepted: store.accepted, startDate: store.startDate, updatedAt: Date.now() };
+  let payload = { nodes, accepted: store.accepted, startDate: store.startDate, songUrl: store.songUrl, updatedAt: Date.now() };
   let body = JSON.stringify(payload);
   if(body.length > 900000){
     payload = Object.assign({}, payload, { nodes: nodes.map(n=>({date:n.date, text:n.text, img:''})) });
@@ -911,6 +949,45 @@ const songTitle = document.getElementById('songTitle');
 const songSub = document.getElementById('songSub');
 let userPickedSongThisSession = false;
 
+/* tabs: URL (synced) vs local file upload (not synced) */
+const tabUrl = document.getElementById('tabUrl');
+const tabFile = document.getElementById('tabFile');
+const panelUrl = document.getElementById('panelUrl');
+const panelFile = document.getElementById('panelFile');
+tabUrl.addEventListener('click', ()=>{
+  tabUrl.classList.add('active'); tabFile.classList.remove('active');
+  panelUrl.classList.add('active'); panelFile.classList.remove('active');
+});
+tabFile.addEventListener('click', ()=>{
+  tabFile.classList.add('active'); tabUrl.classList.remove('active');
+  panelFile.classList.add('active'); panelUrl.classList.remove('active');
+});
+
+/* apply a song URL to the player and (optionally) persist + sync it */
+function applySongUrlToPlayer(url, opts){
+  opts = opts || {};
+  if(!url) return;
+  audioEl.pause();
+  playBtn.textContent = '▶';
+  vinyl.classList.remove('spinning');
+  audioEl.src = url;
+  audioEl.load();
+  let name = url;
+  try{ name = decodeURIComponent(url.split('/').pop().split('?')[0]) || url; }catch(e){}
+  songTitle.textContent = name.replace(/\.[^/.]+$/, "") || 'เพลงของเรา';
+  songSub.textContent = "เพลงจากลิงก์ 🔗 ซิงก์ได้ทุกเครื่องที่เชื่อมรหัสเดียวกัน";
+  if(!opts.silent){
+    store.songUrl = url;
+    saveData();
+  }
+}
+
+document.getElementById('setSongUrlBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('songUrlInput').value.trim();
+  if(!val){ songSub.textContent = "วางลิงก์เพลงก่อนนะ 🔗"; return; }
+  applySongUrlToPlayer(val);
+});
+
 document.getElementById('songFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
@@ -921,24 +998,29 @@ document.getElementById('songFile').addEventListener('change', (e)=>{
   songTitle.textContent = file.name.replace(/\.[^/.]+$/, "");
   songSub.textContent = "กำลังบันทึกเพลง...";
   saveSong(file, file.name).then(()=>{
-    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว — กดเล่นได้เลย";
+    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องนี้เท่านั้น (ไม่ซิงก์ข้ามเครื่อง)";
   });
 });
 
-/* load a previously saved song, if any, when the page opens.
-   Guarded so it never overwrites a file the person just picked by hand. */
+/* on load: prefer a synced song URL; otherwise fall back to a locally-uploaded file */
 (async function restoreSong(){
+  if(store.songUrl){
+    applySongUrlToPlayer(store.songUrl, {silent:true});
+    document.getElementById('songUrlInput').value = store.songUrl;
+    return;
+  }
   const { blob, name } = await loadSong();
   if(blob && !userPickedSongThisSession){
     audioEl.src = URL.createObjectURL(blob);
     audioEl.load();
     songTitle.textContent = (name || 'เพลงของเรา').replace(/\.[^/.]+$/, "");
-    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว — กดเล่นได้เลย";
+    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องนี้เท่านั้น (ไม่ซิงก์ข้ามเครื่อง)";
+    tabFile.click();
   }
 })();
 
 playBtn.addEventListener('click', ()=>{
-  if(!audioEl.src){ songSub.textContent = "แนบไฟล์เพลงก่อนนะ 🎧"; return; }
+  if(!audioEl.src){ songSub.textContent = "ใส่ลิงก์เพลง หรือแนบไฟล์เพลงก่อนนะ 🎧"; return; }
   if(audioEl.paused){
     const playPromise = audioEl.play();
     if(playPromise && playPromise.catch){
@@ -947,7 +1029,7 @@ playBtn.addEventListener('click', ()=>{
         vinyl.classList.add('spinning');
       }).catch(err=>{
         console.warn('เล่นเพลงไม่สำเร็จ:', err);
-        songSub.textContent = "เล่นเพลงไม่ได้ (" + (err && err.name ? err.name : 'unknown error') + ") ลองกดเล่นอีกครั้ง หรือลองไฟล์เพลงอื่น";
+        songSub.textContent = "เล่นเพลงไม่ได้ (" + (err && err.name ? err.name : 'unknown error') + ") ลองกดเล่นอีกครั้ง หรือลองลิงก์/ไฟล์อื่น";
       });
     } else {
       playBtn.textContent = '⏸';
@@ -969,9 +1051,9 @@ audioEl.addEventListener('ended', ()=>{
   vinyl.classList.remove('spinning');
 });
 audioEl.addEventListener('error', ()=>{
-  const codes = {1:'ถูกยกเลิก', 2:'เครือข่ายมีปัญหา', 3:'ไฟล์เสีย/ถอดรหัสไม่ได้', 4:'เบราว์เซอร์นี้เล่นไฟล์นี้ไม่ได้'};
+  const codes = {1:'ถูกยกเลิก', 2:'เครือข่ายมีปัญหา หรือลิงก์เปิดไม่ได้', 3:'ไฟล์เสีย/ถอดรหัสไม่ได้', 4:'เบราว์เซอร์นี้เล่นไฟล์นี้ไม่ได้'};
   const code = audioEl.error ? audioEl.error.code : 0;
-  songSub.textContent = "เปิดไฟล์เพลงนี้ไม่ได้ (" + (codes[code] || 'ไม่ทราบสาเหตุ') + ") ลองไฟล์ mp3 อื่นดูนะ";
+  songSub.textContent = "เปิดเพลงนี้ไม่ได้ (" + (codes[code] || 'ไม่ทราบสาเหตุ') + ") ลองลิงก์/ไฟล์อื่นดูนะ";
   console.warn('audio error code', code);
 });
 
