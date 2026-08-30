@@ -551,7 +551,7 @@ button{font-family:inherit; cursor:pointer; border:none;}
   <div class="modal-card">
     <button class="modal-close" id="syncModalClose">✕</button>
     <h3>ซิงก์ข้ามเครื่อง 🔗</h3>
-    <p class="modal-sub">ใช้บริการฝากข้อมูลฟรีแบบไม่ต้องสมัคร ใครมี "รหัสซิงก์" นี้ก็เปิดดู/แก้ข้อมูลนี้ได้ ไม่เหมาะกับข้อมูลที่อ่อนไหวมากๆ (ข้อมูลทั้งหมด — ความทรงจำ รูป สถานะ และลิงก์เพลง — จะซิงก์ไปด้วยกัน ยกเว้นไฟล์เพลงที่อัปโหลดแบบไฟล์ตรงๆ ซึ่งใหญ่เกินกว่าจะซิงก์ได้)</p>
+    <p class="modal-sub">ลิงก์นี้เชื่อมกับข้อมูลชุดเดียวกันโดยอัตโนมัติ ใครก็ตามที่เปิดลิงก์นี้จะเห็นและแก้ข้อมูลเดียวกันได้หมด (ความทรงจำ รูป สถานะ และลิงก์เพลง) ยกเว้นไฟล์เพลงที่อัปโหลดแบบไฟล์ตรงๆ ซึ่งใหญ่เกินกว่าจะซิงก์ได้ — ใช้บริการฝากข้อมูลฟรี (jsonbin.io) จึงไม่เหมาะกับข้อมูลที่อ่อนไหวมากๆ</p>
 
     <div id="syncNoLink">
       <button class="unlock-btn" id="createSyncBtn" style="width:100%;">สร้างรหัสซิงก์ใหม่</button>
@@ -660,14 +660,34 @@ async function loadSong(){
   }catch(e){ hasIDB = false; return {blob:null, name:null}; }
 }
 
-/* ---------------- cross-device sync (jsonblob.com, free & anonymous) ----------------
-   NOTE: this is a third-party free service. Anyone who has the sync code can read/write
-   this data, and the service can rate-limit or go away without notice — it's a convenience,
-   not guaranteed permanent storage. */
-const JSONBLOB_BASE = 'https://jsonblob.com/api/jsonBlob';
+/* ---------------- cross-device sync (jsonbin.io, free tier) ----------------
+   NOTE: this is a third-party free service. Anyone who has the sync code (bin id)
+   can read/write this data if the bin is public, and the service can rate-limit
+   or change terms without notice — it's a convenience, not guaranteed permanent
+   storage.
+   SETUP (one-time, required before sync will work):
+   1. Go to https://jsonbin.io , sign up free.
+   2. Open your account dashboard -> "API Keys" and copy your "X-Master-Key".
+   3. Paste it into JSONBIN_API_KEY below.
+   4. (Optional) If you want one shared link that everyone opens and auto-connects
+      with no button-pressing, also fill in FIXED_SYNC_ID after you create the
+      bin once (see step further below). */
+const JSONBIN_API_KEY = "$2a$10$Y1Rlyki76n3aUFIg6IpZV.uZG9NbBrP17KAYJZDzduaBZC.3abVv2";
+const JSONBIN_BASE = 'https://api.jsonbin.io/v3/b';
 const SYNC_ID_KEY = 'loveletter_sync_id';
-let syncId = null;
-try{ syncId = localStorage.getItem(SYNC_ID_KEY); }catch(e){}
+/* FIXED_SYNC_ID: leave empty ("") the very first time you open this file.
+   Click "สร้างรหัสซิงก์ใหม่" once, copy the bin id it gives you, then paste it
+   here between the quotes and re-save the file. From then on, every device
+   that opens this exact file/link auto-connects to that same shared data —
+   no one needs to create or paste a code again. */
+const FIXED_SYNC_ID = "";
+let syncId = FIXED_SYNC_ID || null;
+try{ if(!syncId) syncId = localStorage.getItem(SYNC_ID_KEY); }catch(e){}
+if(FIXED_SYNC_ID){ try{ localStorage.setItem(SYNC_ID_KEY, FIXED_SYNC_ID); }catch(e){} }
+
+function jsonbinHeaders(extra){
+  return Object.assign({'Content-Type':'application/json', 'X-Master-Key': JSONBIN_API_KEY}, extra||{});
+}
 
 function syncStatusMsg(msg, isError){
   const el = document.getElementById('syncStatusText');
@@ -678,7 +698,15 @@ function syncStatusMsg(msg, isError){
 function renderSyncPanel(){
   const noLink = document.getElementById('syncNoLink');
   const linked = document.getElementById('syncLinked');
-  if(syncId){
+  if(FIXED_SYNC_ID){
+    /* fixed shared link: nothing to create or connect, just show status + a manual refresh */
+    noLink.style.display = 'none';
+    linked.style.display = 'block';
+    document.getElementById('syncCodeDisplay').textContent = 'เชื่อมอัตโนมัติ (ลิงก์นี้ใช้ร่วมกันหมด)';
+    document.querySelector('#syncLinked .modal-hint').style.display = 'none';
+    document.getElementById('copySyncBtn').style.display = 'none';
+    document.getElementById('unlinkSyncBtn').style.display = 'none';
+  } else if(syncId){
     noLink.style.display = 'none';
     linked.style.display = 'block';
     document.getElementById('syncCodeDisplay').textContent = syncId;
@@ -687,7 +715,15 @@ function renderSyncPanel(){
     linked.style.display = 'none';
   }
 }
-function openSyncModal(){ document.getElementById('syncModalOverlay').classList.add('show'); renderSyncPanel(); syncStatusMsg(''); }
+function openSyncModal(){
+  document.getElementById('syncModalOverlay').classList.add('show');
+  renderSyncPanel();
+  if(JSONBIN_API_KEY === "PASTE_YOUR_JSONBIN_MASTER_KEY_HERE"){
+    syncStatusMsg('ยังไม่ได้ใส่ API key ของ jsonbin.io ในโค้ด ดูคอมเมนต์ในไฟล์สำหรับขั้นตอนสมัคร', true);
+  } else {
+    syncStatusMsg(FIXED_SYNC_ID ? 'ลิงก์นี้เชื่อมกับข้อมูลชุดเดียวกันให้อัตโนมัติอยู่แล้ว ใครเปิดลิงก์นี้ก็เห็นเหมือนกันหมด' : '');
+  }
+}
 function closeSyncModal(){ document.getElementById('syncModalOverlay').classList.remove('show'); }
 
 function applyRemoteData(data){
@@ -706,15 +742,21 @@ function applyRemoteData(data){
 }
 
 async function createSyncBlob(){
+  if(JSONBIN_API_KEY === "PASTE_YOUR_JSONBIN_MASTER_KEY_HERE"){
+    syncStatusMsg('ยังไม่ได้ใส่ API key ของ jsonbin.io ในโค้ด ดูคอมเมนต์ในไฟล์สำหรับขั้นตอนสมัคร', true);
+    return;
+  }
   syncStatusMsg('กำลังสร้างที่เก็บข้อมูล...');
   try{
     const payload = { nodes: collectNodes(), accepted: store.accepted, startDate: store.startDate, songUrl: store.songUrl, updatedAt: Date.now() };
-    const res = await fetch(JSONBLOB_BASE, {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    const res = await fetch(JSONBIN_BASE, {
+      method:'POST',
+      headers: jsonbinHeaders({'X-Bin-Name':'loveletter'}),
+      body: JSON.stringify(payload)
     });
     if(!res.ok) throw new Error('status '+res.status);
-    const loc = res.headers.get('Location') || '';
-    const id = loc.split('/').filter(Boolean).pop();
+    const json = await res.json();
+    const id = json && json.metadata && json.metadata.id;
     if(!id) throw new Error('no id returned');
     syncId = id;
     try{ localStorage.setItem(SYNC_ID_KEY, syncId); }catch(e){}
@@ -722,16 +764,17 @@ async function createSyncBlob(){
     syncStatusMsg('สร้างสำเร็จ! เอารหัสนี้ไปใส่อีกเครื่องได้เลย ✅');
   }catch(e){
     console.warn('createSyncBlob failed', e);
-    syncStatusMsg('สร้างที่เก็บข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง (เช็กอินเทอร์เน็ตด้วยนะ)', true);
+    syncStatusMsg('สร้างที่เก็บข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง (เช็กอินเทอร์เน็ต/API key ด้วยนะ)', true);
   }
 }
 async function connectSync(id){
   if(!id){ syncStatusMsg('กรอกรหัสก่อนนะ', true); return; }
   syncStatusMsg('กำลังเชื่อมต่อ...');
   try{
-    const res = await fetch(JSONBLOB_BASE + '/' + id);
+    const res = await fetch(JSONBIN_BASE + '/' + id + '/latest', { headers: jsonbinHeaders() });
     if(!res.ok) throw new Error('not found');
-    const data = await res.json();
+    const json = await res.json();
+    const data = json.record || json;
     syncId = id;
     try{ localStorage.setItem(SYNC_ID_KEY, syncId); }catch(e){}
     applyRemoteData(data);
@@ -744,27 +787,30 @@ async function connectSync(id){
 }
 async function pushToCloud(){
   if(!syncId) return;
+  if(JSONBIN_API_KEY === "PASTE_YOUR_JSONBIN_MASTER_KEY_HERE") return;
   const nodes = collectNodes();
   let payload = { nodes, accepted: store.accepted, startDate: store.startDate, songUrl: store.songUrl, updatedAt: Date.now() };
   let body = JSON.stringify(payload);
-  if(body.length > 900000){
+  if(body.length > 100000){
     payload = Object.assign({}, payload, { nodes: nodes.map(n=>({date:n.date, text:n.text, img:''})) });
     body = JSON.stringify(payload);
     syncStatusMsg('รูปเยอะไปหน่อย ซิงก์แบบไม่มีรูปแทนนะ', true);
   }
   try{
-    const res = await fetch(JSONBLOB_BASE + '/' + syncId, {
-      method:'PUT', headers:{'Content-Type':'application/json'}, body
+    const res = await fetch(JSONBIN_BASE + '/' + syncId, {
+      method:'PUT', headers: jsonbinHeaders(), body
     });
     if(!res.ok) throw new Error('status '+res.status);
   }catch(e){ console.warn('pushToCloud failed', e); }
 }
 async function pullFromCloud(){
   if(!syncId) return false;
+  if(JSONBIN_API_KEY === "PASTE_YOUR_JSONBIN_MASTER_KEY_HERE") return false;
   try{
-    const res = await fetch(JSONBLOB_BASE + '/' + syncId);
+    const res = await fetch(JSONBIN_BASE + '/' + syncId + '/latest', { headers: jsonbinHeaders() });
     if(!res.ok) throw new Error('status '+res.status);
-    const data = await res.json();
+    const json = await res.json();
+    const data = json.record || json;
     applyRemoteData(data);
     return true;
   }catch(e){ console.warn('pullFromCloud failed', e); return false; }
@@ -866,6 +912,12 @@ function buildDials(){
       document.getElementById('digit-'+i).textContent = dialValues[i];
     });
   });
+}
+
+/* if a fixed sync id is baked into this file, pull the shared data as soon as
+   the page loads, before anyone even unlocks — every visitor sees the same data */
+if(FIXED_SYNC_ID){
+  pullFromCloud().catch(()=>{});
 }
 
 document.getElementById('unlockBtn').addEventListener('click', async ()=>{
