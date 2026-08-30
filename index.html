@@ -364,6 +364,48 @@ button{font-family:inherit; cursor:pointer; border:none;}
 .counter-box .lbl{font-size:12px; color:#d9c2d0; margin-top:4px;}
 .counter-note{font-family:'Caveat',cursive; font-size:22px; color:#f3d7de; max-width:420px;}
 .back-link{margin-top:26px; font-size:13px; color:#d9c2d0; text-decoration:underline; background:none;}
+
+/* ---- cross-device sync ---- */
+.sync-btn{
+  position:fixed; top:14px; left:14px; z-index:50;
+  background:#ffffffdd; color:var(--rose-dark); font-size:12px; font-weight:600;
+  padding:8px 14px; border-radius:20px; box-shadow:0 6px 14px rgba(0,0,0,.2);
+}
+.sync-btn:hover{background:#fff;}
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(20,10,20,.55); z-index:80;
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.show{display:flex;}
+.modal-card{
+  width:min(92vw,380px); background:var(--paper); border-radius:16px;
+  padding:26px 22px; position:relative; box-shadow:0 30px 60px -15px rgba(0,0,0,.5);
+}
+.modal-close{
+  position:absolute; top:12px; right:14px; font-size:16px; background:none; color:#9a8a83;
+}
+.modal-card h3{color:var(--rose-dark); font-size:19px; margin-bottom:8px;}
+.modal-sub{font-size:12.5px; color:#7a6a63; margin-bottom:18px; line-height:1.5;}
+.modal-hint{font-size:12px; color:#8a7a73; margin:10px 0;}
+.sync-divider{text-align:center; font-size:12px; color:#b9a89f; margin:14px 0;}
+#syncCodeInput{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(139,58,74,.3);
+  font-family:inherit; font-size:13px; margin-bottom:10px; background:#fffaf1;
+}
+.sync-code-box{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:#fffaf1; border:1px solid rgba(201,162,75,.4); border-radius:10px;
+  padding:10px 12px; margin-bottom:14px; word-break:break-all;
+}
+.sync-code-box span{font-size:12px; color:var(--ink); font-weight:600;}
+.sync-code-box button{background:var(--rose-dark); color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; flex:none;}
+.unlock-btn.secondary{background:#fff; color:var(--rose-dark); border:2px solid var(--rose-dark); box-shadow:none;}
+.text-btn{background:none; color:#a9564f; font-size:12px; text-decoration:underline; margin-top:10px; display:block; margin-left:auto; margin-right:auto;}
+.sync-status{margin-top:14px; font-size:12.5px; min-height:18px; text-align:center; font-weight:600;}
+#refreshSyncBtn{
+  display:block; width:100%; margin-bottom:8px; background:var(--rose-dark); color:#fff;
+  padding:11px; border-radius:10px; font-size:13px; font-weight:600;
+}
 </style>
 </head>
 <body>
@@ -404,6 +446,7 @@ button{font-family:inherit; cursor:pointer; border:none;}
 
 <!-- ============ SCREEN 3: ROADMAP ============ -->
 <section class="screen" id="screen-map">
+  <button class="sync-btn" id="syncOpenBtn">🔗 ซิงก์ข้ามเครื่อง</button>
   <div class="map-hero">
     <h1>เส้นทางของเรา 🗺️</h1>
     <p>ทุกจุดบนแผนที่นี้ คือความทรงจำที่ฉันอยากเก็บไว้กับเธอ</p>
@@ -467,6 +510,35 @@ button{font-family:inherit; cursor:pointer; border:none;}
   <button class="back-link" id="backToMap">← กลับไปดูเส้นทางของเรา</button>
 </section>
 
+<!-- ============ SYNC MODAL ============ -->
+<div class="modal-overlay" id="syncModalOverlay">
+  <div class="modal-card">
+    <button class="modal-close" id="syncModalClose">✕</button>
+    <h3>ซิงก์ข้ามเครื่อง 🔗</h3>
+    <p class="modal-sub">ใช้บริการฝากข้อมูลฟรีแบบไม่ต้องสมัคร ใครมี "รหัสซิงก์" นี้ก็เปิดดู/แก้ข้อมูลนี้ได้ ไม่เหมาะกับข้อมูลที่อ่อนไหวมากๆ (เพลงยังซิงก์ข้ามเครื่องไม่ได้ เพราะไฟล์เสียงใหญ่เกินไป)</p>
+
+    <div id="syncNoLink">
+      <button class="unlock-btn" id="createSyncBtn" style="width:100%;">สร้างรหัสซิงก์ใหม่</button>
+      <p class="modal-hint">กดจากเครื่องไหนก็ได้ครั้งเดียว แล้วเอารหัสที่ได้ไปกรอกในอีกเครื่อง</p>
+      <div class="sync-divider">หรือถ้ามีรหัสอยู่แล้ว</div>
+      <input id="syncCodeInput" placeholder="วางรหัสซิงก์ตรงนี้">
+      <button class="unlock-btn secondary" id="connectSyncBtn" style="width:100%;">เชื่อมด้วยรหัสนี้</button>
+    </div>
+
+    <div id="syncLinked" style="display:none;">
+      <p class="modal-hint">รหัสซิงก์ของคุณ (แชร์ให้อีกฝ่ายกรอกในเครื่องของเขา):</p>
+      <div class="sync-code-box">
+        <span id="syncCodeDisplay"></span>
+        <button id="copySyncBtn">คัดลอก</button>
+      </div>
+      <button id="refreshSyncBtn">ซิงก์ตอนนี้ 🔄</button>
+      <button class="text-btn" id="unlinkSyncBtn">เลิกเชื่อมซิงก์เครื่องนี้</button>
+    </div>
+
+    <div class="sync-status" id="syncStatusText"></div>
+  </div>
+</div>
+
 <script>
 /* ================= persistence ================= */
 const STORAGE_KEY = 'loveletter_v1';
@@ -490,20 +562,20 @@ function collectNodes(){
 
 let saveTimer = null;
 function saveData(){
-  if(!hasStorage) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
-    const data = {
-      nodes: collectNodes(),
-      accepted: store.accepted,
-      startDate: store.startDate
-    };
-    try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      flashSaved();
-    }catch(e){
-      flashSaved('พื้นที่จัดเก็บเต็ม ลบรูปบางรูปแล้วลองใหม่นะ');
+    const nodes = collectNodes();
+    store.nodes = nodes;
+    if(hasStorage){
+      const data = { nodes, accepted: store.accepted, startDate: store.startDate };
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        flashSaved();
+      }catch(e){
+        flashSaved('พื้นที่จัดเก็บเต็ม ลบรูปบางรูปแล้วลองใหม่นะ');
+      }
     }
+    if(typeof pushToCloud === 'function') pushToCloud();
   }, 350);
 }
 function flashSaved(msg){
@@ -551,6 +623,138 @@ async function loadSong(){
     });
   }catch(e){ hasIDB = false; return {blob:null, name:null}; }
 }
+
+/* ---------------- cross-device sync (jsonblob.com, free & anonymous) ----------------
+   NOTE: this is a third-party free service. Anyone who has the sync code can read/write
+   this data, and the service can rate-limit or go away without notice — it's a convenience,
+   not guaranteed permanent storage. */
+const JSONBLOB_BASE = 'https://jsonblob.com/api/jsonBlob';
+const SYNC_ID_KEY = 'loveletter_sync_id';
+let syncId = null;
+try{ syncId = localStorage.getItem(SYNC_ID_KEY); }catch(e){}
+
+function syncStatusMsg(msg, isError){
+  const el = document.getElementById('syncStatusText');
+  if(!el) return;
+  el.textContent = msg || '';
+  el.style.color = isError ? '#c0392b' : 'var(--rose-dark)';
+}
+function renderSyncPanel(){
+  const noLink = document.getElementById('syncNoLink');
+  const linked = document.getElementById('syncLinked');
+  if(syncId){
+    noLink.style.display = 'none';
+    linked.style.display = 'block';
+    document.getElementById('syncCodeDisplay').textContent = syncId;
+  } else {
+    noLink.style.display = 'block';
+    linked.style.display = 'none';
+  }
+}
+function openSyncModal(){ document.getElementById('syncModalOverlay').classList.add('show'); renderSyncPanel(); syncStatusMsg(''); }
+function closeSyncModal(){ document.getElementById('syncModalOverlay').classList.remove('show'); }
+
+function applyRemoteData(data){
+  store.nodes = data.nodes || [];
+  store.accepted = !!data.accepted;
+  store.startDate = data.startDate || null;
+  timelineEl.querySelectorAll('.node').forEach(n=>n.remove());
+  store.nodes.forEach(addNode);
+  timelineBuilt = true;
+  refreshAskSection();
+  if(hasStorage){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({nodes:store.nodes, accepted:store.accepted, startDate:store.startDate})); }catch(e){}
+  }
+}
+
+async function createSyncBlob(){
+  syncStatusMsg('กำลังสร้างที่เก็บข้อมูล...');
+  try{
+    const payload = { nodes: collectNodes(), accepted: store.accepted, startDate: store.startDate, updatedAt: Date.now() };
+    const res = await fetch(JSONBLOB_BASE, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('status '+res.status);
+    const loc = res.headers.get('Location') || '';
+    const id = loc.split('/').filter(Boolean).pop();
+    if(!id) throw new Error('no id returned');
+    syncId = id;
+    try{ localStorage.setItem(SYNC_ID_KEY, syncId); }catch(e){}
+    renderSyncPanel();
+    syncStatusMsg('สร้างสำเร็จ! เอารหัสนี้ไปใส่อีกเครื่องได้เลย ✅');
+  }catch(e){
+    console.warn('createSyncBlob failed', e);
+    syncStatusMsg('สร้างที่เก็บข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง (เช็กอินเทอร์เน็ตด้วยนะ)', true);
+  }
+}
+async function connectSync(id){
+  if(!id){ syncStatusMsg('กรอกรหัสก่อนนะ', true); return; }
+  syncStatusMsg('กำลังเชื่อมต่อ...');
+  try{
+    const res = await fetch(JSONBLOB_BASE + '/' + id);
+    if(!res.ok) throw new Error('not found');
+    const data = await res.json();
+    syncId = id;
+    try{ localStorage.setItem(SYNC_ID_KEY, syncId); }catch(e){}
+    applyRemoteData(data);
+    renderSyncPanel();
+    syncStatusMsg('เชื่อมสำเร็จแล้ว ✅');
+  }catch(e){
+    console.warn('connectSync failed', e);
+    syncStatusMsg('ไม่พบรหัสนี้ ตรวจสอบอีกครั้งนะ', true);
+  }
+}
+async function pushToCloud(){
+  if(!syncId) return;
+  const nodes = collectNodes();
+  let payload = { nodes, accepted: store.accepted, startDate: store.startDate, updatedAt: Date.now() };
+  let body = JSON.stringify(payload);
+  if(body.length > 900000){
+    payload = Object.assign({}, payload, { nodes: nodes.map(n=>({date:n.date, text:n.text, img:''})) });
+    body = JSON.stringify(payload);
+    syncStatusMsg('รูปเยอะไปหน่อย ซิงก์แบบไม่มีรูปแทนนะ', true);
+  }
+  try{
+    const res = await fetch(JSONBLOB_BASE + '/' + syncId, {
+      method:'PUT', headers:{'Content-Type':'application/json'}, body
+    });
+    if(!res.ok) throw new Error('status '+res.status);
+  }catch(e){ console.warn('pushToCloud failed', e); }
+}
+async function pullFromCloud(){
+  if(!syncId) return false;
+  try{
+    const res = await fetch(JSONBLOB_BASE + '/' + syncId);
+    if(!res.ok) throw new Error('status '+res.status);
+    const data = await res.json();
+    applyRemoteData(data);
+    return true;
+  }catch(e){ console.warn('pullFromCloud failed', e); return false; }
+}
+
+document.getElementById('syncOpenBtn').addEventListener('click', openSyncModal);
+document.getElementById('syncModalClose').addEventListener('click', closeSyncModal);
+document.getElementById('syncModalOverlay').addEventListener('click', (e)=>{ if(e.target.id==='syncModalOverlay') closeSyncModal(); });
+document.getElementById('createSyncBtn').addEventListener('click', createSyncBlob);
+document.getElementById('connectSyncBtn').addEventListener('click', ()=> connectSync(document.getElementById('syncCodeInput').value.trim()));
+document.getElementById('copySyncBtn').addEventListener('click', ()=>{
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(syncId).then(()=> syncStatusMsg('คัดลอกแล้ว 📋')).catch(()=> syncStatusMsg('คัดลอกไม่สำเร็จ ลองแตะค้างเพื่อคัดลอกเองนะ', true));
+  } else {
+    syncStatusMsg('คัดลอกไม่สำเร็จ ลองแตะค้างเพื่อคัดลอกเองนะ', true);
+  }
+});
+document.getElementById('refreshSyncBtn').addEventListener('click', async ()=>{
+  syncStatusMsg('กำลังซิงก์...');
+  const ok = await pullFromCloud();
+  syncStatusMsg(ok ? 'ซิงก์ล่าสุดแล้ว ✅' : 'ซิงก์ไม่สำเร็จ ลองใหม่นะ', !ok);
+});
+document.getElementById('unlinkSyncBtn').addEventListener('click', ()=>{
+  syncId = null;
+  try{ localStorage.removeItem(SYNC_ID_KEY); }catch(e){}
+  renderSyncPanel();
+  syncStatusMsg('เลิกเชื่อมแล้ว (ข้อมูลบนคลาวด์ยังอยู่ ใช้รหัสเดิมเชื่อมใหม่ได้ทุกเมื่อ)');
+});
 
 /* compress image before storing, so photos don't blow up storage */
 function compressImage(file, maxWidth=900, quality=0.72){
@@ -626,12 +830,13 @@ function buildDials(){
   });
 }
 
-document.getElementById('unlockBtn').addEventListener('click', ()=>{
+document.getElementById('unlockBtn').addEventListener('click', async ()=>{
   const attempt = dialValues.join('');
   const msg = document.getElementById('lockMsg');
   if(attempt === CODE){
     msg.style.color = 'var(--rose-dark)';
     msg.textContent = 'ถูกต้อง! กำลังเปิดจดหมาย...';
+    if(syncId){ await pullFromCloud(); }
     setTimeout(()=>{
       showScreen('screen-map');
       if(!timelineBuilt) buildTimeline();
@@ -704,34 +909,50 @@ const vinyl = document.getElementById('vinyl');
 const progressFill = document.getElementById('progressFill');
 const songTitle = document.getElementById('songTitle');
 const songSub = document.getElementById('songSub');
+let userPickedSongThisSession = false;
 
 document.getElementById('songFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
+  userPickedSongThisSession = true;
   const url = URL.createObjectURL(file);
   audioEl.src = url;
+  audioEl.load();
   songTitle.textContent = file.name.replace(/\.[^/.]+$/, "");
   songSub.textContent = "กำลังบันทึกเพลง...";
-  saveSong(file, file.name);
-  songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว";
+  saveSong(file, file.name).then(()=>{
+    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว — กดเล่นได้เลย";
+  });
 });
 
-/* load a previously saved song, if any, when the page opens */
+/* load a previously saved song, if any, when the page opens.
+   Guarded so it never overwrites a file the person just picked by hand. */
 (async function restoreSong(){
   const { blob, name } = await loadSong();
-  if(blob){
+  if(blob && !userPickedSongThisSession){
     audioEl.src = URL.createObjectURL(blob);
+    audioEl.load();
     songTitle.textContent = (name || 'เพลงของเรา').replace(/\.[^/.]+$/, "");
-    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว";
+    songSub.textContent = "เพลงของเราแล้ว 🎶 บันทึกไว้ในเครื่องแล้ว — กดเล่นได้เลย";
   }
 })();
 
 playBtn.addEventListener('click', ()=>{
   if(!audioEl.src){ songSub.textContent = "แนบไฟล์เพลงก่อนนะ 🎧"; return; }
   if(audioEl.paused){
-    audioEl.play();
-    playBtn.textContent = '⏸';
-    vinyl.classList.add('spinning');
+    const playPromise = audioEl.play();
+    if(playPromise && playPromise.catch){
+      playPromise.then(()=>{
+        playBtn.textContent = '⏸';
+        vinyl.classList.add('spinning');
+      }).catch(err=>{
+        console.warn('เล่นเพลงไม่สำเร็จ:', err);
+        songSub.textContent = "เล่นเพลงไม่ได้ (" + (err && err.name ? err.name : 'unknown error') + ") ลองกดเล่นอีกครั้ง หรือลองไฟล์เพลงอื่น";
+      });
+    } else {
+      playBtn.textContent = '⏸';
+      vinyl.classList.add('spinning');
+    }
   } else {
     audioEl.pause();
     playBtn.textContent = '▶';
@@ -747,6 +968,13 @@ audioEl.addEventListener('ended', ()=>{
   playBtn.textContent = '▶';
   vinyl.classList.remove('spinning');
 });
+audioEl.addEventListener('error', ()=>{
+  const codes = {1:'ถูกยกเลิก', 2:'เครือข่ายมีปัญหา', 3:'ไฟล์เสีย/ถอดรหัสไม่ได้', 4:'เบราว์เซอร์นี้เล่นไฟล์นี้ไม่ได้'};
+  const code = audioEl.error ? audioEl.error.code : 0;
+  songSub.textContent = "เปิดไฟล์เพลงนี้ไม่ได้ (" + (codes[code] || 'ไม่ทราบสาเหตุ') + ") ลองไฟล์ mp3 อื่นดูนะ";
+  console.warn('audio error code', code);
+});
+
 
 /* ---------------- yes / no buttons ---------------- */
 const btnNo = document.getElementById('btn-no');
